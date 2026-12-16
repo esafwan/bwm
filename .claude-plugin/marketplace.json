@@ -5,7 +5,7 @@
   "plugins": [
     {
       "name": "bwm",
-      "source": "./",
+      "source": "./plugin",
       "description": "Learn by watching Claude plan, decide and build live in your browser, at a pace you control. Alpha."
     }
   ]

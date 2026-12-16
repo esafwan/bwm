@@ -1,6 +1,6 @@
 # BWM HTTP API
 
-Experimental: this format may change. The server (`skills/bwm/server.py`) listens on `127.0.0.1:8765` by default. All JSON responses carry `Access-Control-Allow-Origin: *`. There is no authentication.
+Experimental: this format may change. The server (`plugin/skills/bwm/server.py`) listens on `127.0.0.1:8765` by default. It sends no CORS headers, and rejects POSTs from other origins or that are not JSON. There is no authentication.
 
 ## `POST /event`
 
