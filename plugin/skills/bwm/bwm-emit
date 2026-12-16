@@ -9,8 +9,14 @@
       subagent spawn while parallel agents are off. Exits 0 if the server is down.
 """
 import argparse, json, os, sys, urllib.request
+from urllib.parse import urlparse
 
 URL = os.environ.get("BWM_URL", "http://127.0.0.1:8765")
+if urlparse(URL).hostname not in ("127.0.0.1", "localhost", "::1"):
+    sys.stderr.write("bwm: ignoring non-loopback BWM_URL\n")
+    URL = "http://127.0.0.1:8765"
+# Never route local traffic (or follow redirects off this machine) through a proxy.
+urllib.request.install_opener(urllib.request.build_opener(urllib.request.ProxyHandler({})))
 KINDS = ["plan", "mermaid", "decision", "step", "scaffold", "note", "done"]
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)

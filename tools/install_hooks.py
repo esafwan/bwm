@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """install_hooks.py install|uninstall|status : manage bwm hooks in ./.claude/settings.local.json"""
-import json, os, sys
+import json, os, shlex, sys
 
-HOOK = os.path.join(os.path.dirname(os.path.abspath(__file__)), "hook.py")
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+HOOK = os.path.join(ROOT, "plugin", "skills", "bwm", "hook.py")
 MARKS = ("bwm/", "build-watch/")  # current and legacy install locations
 EVENTS = {"PreToolUse": ("*", 620), "PostToolUse": ("*", 10), "UserPromptSubmit": (None, 10),
           "Stop": (None, 10), "SubagentStop": (None, 10), "SubagentStart": (None, 10)}
@@ -48,7 +49,7 @@ cfg = load()
 if cmd == "install":
     strip(cfg)
     for ev, (matcher, to) in EVENTS.items():
-        g = {"hooks": [{"type": "command", "command": "python3 %s %s" % (HOOK, ev), "timeout": to}]}
+        g = {"hooks": [{"type": "command", "command": "python3 %s %s" % (shlex.quote(HOOK), ev), "timeout": to}]}
         if matcher:
             g["matcher"] = matcher
         cfg.setdefault("hooks", {}).setdefault(ev, []).append(g)

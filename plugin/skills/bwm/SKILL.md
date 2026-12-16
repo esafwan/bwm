@@ -8,14 +8,14 @@ description: BuildWithMe. Lets a human learn by watching you build - streams you
 The human is watching to **learn**. Narrate so a learner can follow: what you are about to do, why, and what the alternatives were.
 
 `BWM` below means the directory containing this SKILL.md (for example `~/.agents/skills/bwm`, `~/.claude/skills/bwm` or `~/.codex/skills/bwm`).
-**Claude Code plugin install**: if `command -v bwm-emit` succeeds, BWM is installed as a plugin. Then `bwm-emit` and `bwm-server` are on PATH (use them in place of `BWM/bwm-emit` and `python3 BWM/server.py`), and the hooks are already active: skip `install_hooks.py`.
+**Claude Code plugin install**: if `BWM` is inside an installed plugin (its path contains `plugins`), the hooks are already active: do not install them again.
 
 ## Setup (once per session)
 1. Start the server in the background and give the user the URL (default http://127.0.0.1:8765/):
    `python3 BWM/server.py --port 8765 &`
 2. Automatic action capture (optional, per agent):
    - **Claude Code as a plugin**: nothing to do, the plugin's hooks are active.
-   - **Claude Code as a plain skill**: `python3 BWM/install_hooks.py install` adds hooks to `.claude/settings.local.json`, so every tool call is streamed and gated automatically (`uninstall` / `status`). Hooks load at session start; ask the user to restart if tool events do not appear.
+   - **Claude Code as a plain skill**: from a clone of the bwm repository, `python3 tools/install_hooks.py install` (run in your project, using the clone's path) adds hooks to `.claude/settings.local.json`, so every tool call is streamed and gated automatically (`uninstall` / `status`). Hooks load at session start; ask the user to restart if tool events do not appear.
    - **Any other agent**: no install needed. Use the gate command below before each action.
 
 ## Narrate while working
@@ -41,4 +41,4 @@ Also check `BWM/bwm-emit --check-control` at each phase:
 - `parallel_allowed: false`: do not spawn subagents.
 - `mode: summary`: keep narration terse.
 
-When finished, offer to stop the server (and run `install_hooks.py uninstall` if hooks were installed).
+When finished, offer to stop the server (and run `tools/install_hooks.py uninstall` if you installed hooks with it).

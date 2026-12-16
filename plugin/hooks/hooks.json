@@ -6,7 +6,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/bwm-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" PreToolUse",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/run-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" PreToolUse",
             "timeout": 620
           }
         ],
@@ -18,7 +18,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/bwm-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" PostToolUse"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/run-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" PostToolUse"
           }
         ],
         "matcher": "*"
@@ -29,7 +29,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/bwm-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" UserPromptSubmit"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/run-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" UserPromptSubmit"
           }
         ]
       }
@@ -39,7 +39,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/bwm-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" Stop"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/run-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" Stop"
           }
         ]
       }
@@ -49,7 +49,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/bwm-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" SubagentStart"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/run-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" SubagentStart"
           }
         ]
       }
@@ -59,7 +59,7 @@
         "hooks": [
           {
             "type": "command",
-            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/bwm-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" SubagentStop"
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/scripts/run-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" SubagentStop"
           }
         ]
       }

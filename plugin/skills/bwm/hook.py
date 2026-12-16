@@ -21,8 +21,13 @@ def trunc(v, n=MAXF):
     return v
 
 
+LOOPBACK = ("127.0.0.1", "localhost", "::1")
+
+
 def post(path, obj, timeout):
     u = urlparse(URL)
+    if u.hostname not in LOOPBACK:
+        raise ValueError("BWM_URL must be a loopback address")
     c = http.client.HTTPConnection(u.hostname, u.port or 80, timeout=0.5)
     c.connect()  # fast fail when server is down
     c.sock.settimeout(timeout)

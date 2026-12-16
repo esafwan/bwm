@@ -13,6 +13,6 @@ if [ ${#targets[@]} -eq 0 ]; then
 fi
 for t in "${targets[@]}"; do
   mkdir -p "$t"
-  ln -sfn "$here/skills/bwm" "$t/bwm"
-  echo "linked $t/bwm -> $here/skills/bwm"
+  ln -sfn "$here/plugin/skills/bwm" "$t/bwm"
+  echo "linked $t/bwm -> $here/plugin/skills/bwm"
 done

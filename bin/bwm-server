@@ -1,3 +1,0 @@
-#!/bin/sh
-# Start the BWM viewer server: bwm-server [--port 8765]
-exec "$(dirname "$0")/bwm-python" "$(dirname "$0")/../skills/bwm/server.py" "$@"

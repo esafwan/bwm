@@ -92,7 +92,7 @@ flowchart LR
 
 Or in one step on Claude Code 2.1.275 or later: `/plugin install bwm --marketplace esafwan/bwm`.
 
-The plugin bundles the skill, the hooks (active in every session, a no-op unless the BWM server is running) and two commands on PATH: `bwm-server` and `bwm-emit`. No per-project hook install, no restart dance. Try it: `/bwm:bwm build a Vite + React task board`, or just say "build with me".
+The plugin bundles the skill, the hooks (active in every session, a no-op unless the BWM server is running) and the `bwm-server` and `bwm-emit` scripts, which the agent runs by path. No per-project hook install, no restart dance. Try it: `/bwm:bwm build a Vite + React task board`, or just say "build with me".
 
 ### Any agent: as a skill folder
 
@@ -103,7 +103,7 @@ cd bwm
 ./install.sh ~/my-agent/skills   # or name the skills directories yourself
 ```
 
-The repository is all three at once: a Claude Code marketplace (`.claude-plugin/marketplace.json`), the plugin itself (`.claude-plugin/plugin.json`, `hooks/`, `bin/`) and a portable Agent Skill (`skills/bwm/SKILL.md`). Use one install per agent: on Claude Code, do not combine the plugin with `install_hooks.py`, or each tool call is reported twice.
+The repository is all three at once: a Claude Code marketplace (`.claude-plugin/marketplace.json`), the plugin itself (`plugin/`) and a portable Agent Skill (`plugin/skills/bwm/SKILL.md`). Use one install per agent: on Claude Code, do not combine the plugin with `tools/install_hooks.py`, or each tool call is reported twice.
 
 **Requirements:** Python 3.9+ (standard library only), a coding agent that can run shell commands, a modern browser. The viewer loads mermaid from a CDN, so diagrams need internet access in the browser (otherwise they fall back to raw source).
 
@@ -124,7 +124,7 @@ bwm: build a Vite + React task board with drag and drop
 
 What happens:
 
-1. The skill triggers on "bwm" / "buildwithme" / "build with me". The agent starts the server (`python3 <skills-dir>/bwm/server.py --port 8765 &`). On Claude Code with the plugin the hooks are already active (without the plugin it installs them into this project); other agents gate themselves with `bwm-emit --gate`.
+1. The skill triggers on "bwm" / "buildwithme" / "build with me". The agent starts the server (`python3 <skills-dir>/bwm/server.py --port 8765 &`). On Claude Code with the plugin the hooks are already active (without the plugin it installs them into this project with `tools/install_hooks.py`); other agents gate themselves with `bwm-emit --gate`.
 2. Open **http://127.0.0.1:8765/**. Hooks load at session start, so if tool events do not appear, restart the Claude Code session in that project (other agents need no restart).
 3. The agent emits a plan and a mermaid component diagram, then scaffolds the app. Each choice (for example drag-and-drop library, state management) shows up as a decision card with alternatives and rationale.
 4. Every tool call streams in live. Use the sidebar to pause before the next edit, step through, add a per-tool delay, or switch to summary.
@@ -132,50 +132,41 @@ What happens:
 
 ### Manual commands
 
-Plugin form (Claude Code): `bwm-server` and `bwm-emit` are on PATH.
+From a clone of this repository:
 
 ```bash
 # Server (default 127.0.0.1:8765; log dir ~/.claude/bwm-logs)
-bwm-server --port 8765 [--host 127.0.0.1] [--log-dir DIR]
+python3 plugin/skills/bwm/server.py --port 8765 [--host 127.0.0.1] [--log-dir DIR]
 
 # Narration: bwm-emit <kind> <title> [--body TEXT | --body-file F|-] [--level main|detail]
-bwm-emit plan "Task board" --body $'- Vite + React\n- Columns: todo/doing/done\n- Drag and drop'
-bwm-emit mermaid "Components" --body 'graph TD; App-->Board; Board-->Column; Column-->Card'
-bwm-emit decision "Drag and drop lib" --body 'Chose dnd-kit over react-beautiful-dnd (unmaintained).'
-bwm-emit step "Scaffold" --level detail
-bwm-emit scaffold "npm create vite" --body 'react-ts template'
-bwm-emit note "Heads up" --body 'Tests are skipped for now.'
-bwm-emit done "Task board built" --body-file summary.md
+plugin/skills/bwm/bwm-emit plan "Task board" --body $'- Vite + React\n- Columns: todo/doing/done\n- Drag and drop'
+plugin/skills/bwm/bwm-emit mermaid "Components" --body 'graph TD; App-->Board; Board-->Column; Column-->Card'
+plugin/skills/bwm/bwm-emit decision "Drag and drop lib" --body 'Chose dnd-kit over react-beautiful-dnd (unmaintained).'
+plugin/skills/bwm/bwm-emit step "Scaffold" --level detail
+plugin/skills/bwm/bwm-emit scaffold "npm create vite" --body 'react-ts template'
+plugin/skills/bwm/bwm-emit note "Heads up" --body 'Tests are skipped for now.'
+plugin/skills/bwm/bwm-emit done "Task board built" --body-file summary.md
 
 # Gate: bwm-emit --gate <Action> <summary>. Blocks while paused; exit 0 allow, 3 deny, 0 if the server is down.
-bwm-emit --gate Write src/App.jsx
+plugin/skills/bwm/bwm-emit --gate Write src/App.jsx
 
 # Read current human controls (the agent runs this before narrating)
-bwm-emit --check-control
+plugin/skills/bwm/bwm-emit --check-control
 ```
 
-Skill folder form: replace `<skills-dir>` with your skills directory (for example `~/.agents/skills`).
-
-```bash
-python3 <skills-dir>/bwm/server.py --port 8765 [--host 127.0.0.1] [--log-dir DIR]
-
-E=<skills-dir>/bwm/bwm-emit
-$E plan "Task board" --body $'- Vite + React\n- Columns: todo/doing/done\n- Drag and drop'
-$E --gate Write src/App.jsx
-$E --check-control
-```
+With an installed skill folder, use `<skills-dir>/bwm/` in place of `plugin/skills/bwm/`.
 
 Hooks are not needed with the plugin. For Claude Code without the plugin only, install them per project (writes ./.claude/settings.local.json):
 
 ```bash
-python3 <skills-dir>/bwm/install_hooks.py install
-python3 <skills-dir>/bwm/install_hooks.py status
-python3 <skills-dir>/bwm/install_hooks.py uninstall
+python3 <bwm-repo>/tools/install_hooks.py install
+python3 <bwm-repo>/tools/install_hooks.py status
+python3 <bwm-repo>/tools/install_hooks.py uninstall
 ```
 
 Kinds: `plan`, `mermaid` (raw source, no fences), `decision`, `step`, `scaffold`, `note`, `done`. `bwm-emit` is a silent no-op when the server is down; `--check-control` then prints defaults with `"server": "down"`.
 
-Set `BWM_URL` (default `http://127.0.0.1:8765`) if you run the server on another port.
+Set `BWM_URL` (default `http://127.0.0.1:8765`, loopback addresses only) if you run the server on another port.
 
 ## Controls
 
@@ -199,13 +190,13 @@ The sidebar also shows counters and the files touched.
 - **Never breaks your agent.** If the server is down, `hook.py` and `bwm-emit` fail fast (0.5 s connect) and do nothing.
 - **The gate times out.** A pause is held at most 10 minutes, then the tool call is allowed.
 - With the plugin, hooks come from the plugin and nothing is written to the project. Without it, `install_hooks.py` writes only to the project's `.claude/settings.local.json`, and only entries pointing at BWM are touched.
-- **No auth, localhost only.** The server refuses requests whose Host or Origin is not its own loopback address and accepts only JSON POSTs, which blocks drive-by web pages and DNS rebinding. Binding beyond loopback needs `--i-know-this-is-unsafe`. Windows is not supported yet. The server binds `127.0.0.1` by default and sends permissive CORS headers. Anyone who can reach the port can read events (which include tool inputs and outputs) and control the agent. Do not expose it.
+- **No auth, localhost only.** The server refuses requests whose Host or Origin is not its own loopback address and accepts only JSON POSTs, which blocks drive-by web pages and DNS rebinding. Binding beyond loopback needs `--i-know-this-is-unsafe`. Windows is not supported yet. The server binds `127.0.0.1` by default and sends no CORS headers. Anyone who can reach the port can read events (which include tool inputs and outputs) and control the agent. Do not expose it.
 - Tool inputs and outputs are truncated to about 4 KB per field but may still contain secrets from your files; events are stored in `~/.claude/bwm-logs/`.
 
 **Uninstall:**
 
 - **Plugin:** run `/plugin uninstall bwm@bwm` in Claude Code.
-- **Skill folder:** remove the symlink in each skills directory `install.sh` linked, for example `rm ~/.agents/skills/bwm`. Without the plugin, also remove the per-project hooks with `cd my-react-app && python3 <skills-dir>/bwm/install_hooks.py uninstall`.
+- **Skill folder:** remove the symlink in each skills directory `install.sh` linked, for example `rm ~/.agents/skills/bwm`. Without the plugin, also remove the per-project hooks with `cd my-react-app && python3 <bwm-repo>/tools/install_hooks.py uninstall`.
 
 Stop the server with Ctrl-C or by killing the process.
 
