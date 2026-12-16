@@ -1,6 +1,6 @@
 # BWM HTTP API
 
-Experimental: this format may change. The server (`skill/server.py`) listens on `127.0.0.1:8765` by default. All JSON responses carry `Access-Control-Allow-Origin: *`. There is no authentication.
+Experimental: this format may change. The server (`skills/bwm/server.py`) listens on `127.0.0.1:8765` by default. All JSON responses carry `Access-Control-Allow-Origin: *`. There is no authentication.
 
 ## `POST /event`
 
@@ -56,7 +56,11 @@ curl -s -X POST localhost:8765/control -d '{"step_once": true}'
 
 Called by the PreToolUse hook with the tool event (`tool_name`, `tool_input`, ...). It is a long-poll: the response is withheld while `paused` is true and `step_once` is false (a `gate_wait` event is broadcast first, `gate_release` after). The wait is capped at 600 s, after which the call is allowed.
 
-Response: `{"decision": "allow"}` or `{"decision": "deny", "reason": "..."}`. `hook.py` converts a deny into Claude Code's `permissionDecision: "deny"` output. Denials happen for `Agent`/`Task` when `parallel_allowed` is false, checked both before and after any wait.
+Response: `{"decision": "allow"}` or `{"decision": "deny", "reason": "..."}`.
+
+The CLI reaches this endpoint with `bwm-emit --gate <Action> <summary>` (for example `bwm-emit --gate Write src/App.jsx`). It sends `tool_name=<Action>` and `tool_input.summary=<summary>`, then exits 0 on allow, 3 on deny, and 0 if the server is down.
+
+`hook.py` converts a deny into Claude Code's `permissionDecision: "deny"` output. Denials happen for `Agent`/`Task` when `parallel_allowed` is false, checked both before and after any wait.
 
 ## `GET /`
 

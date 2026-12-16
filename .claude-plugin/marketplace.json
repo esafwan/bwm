@@ -1,0 +1,12 @@
+{
+  "name": "bwm",
+  "description": "BuildWithMe: learn by watching a coding agent build",
+  "owner": { "name": "Safwan Erooth", "url": "https://github.com/esafwan" },
+  "plugins": [
+    {
+      "name": "bwm",
+      "source": "./",
+      "description": "Learn by watching Claude plan, decide and build live in your browser, at a pace you control. Alpha."
+    }
+  ]
+}

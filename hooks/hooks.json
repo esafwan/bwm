@@ -1,0 +1,68 @@
+{
+  "description": "BWM: stream tool calls to the local viewer and gate them. No-op when the BWM server is not running.",
+  "hooks": {
+    "PreToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/bwm-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" PreToolUse",
+            "timeout": 620
+          }
+        ],
+        "matcher": "*"
+      }
+    ],
+    "PostToolUse": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/bwm-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" PostToolUse"
+          }
+        ],
+        "matcher": "*"
+      }
+    ],
+    "UserPromptSubmit": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/bwm-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" UserPromptSubmit"
+          }
+        ]
+      }
+    ],
+    "Stop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/bwm-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" Stop"
+          }
+        ]
+      }
+    ],
+    "SubagentStart": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/bwm-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" SubagentStart"
+          }
+        ]
+      }
+    ],
+    "SubagentStop": [
+      {
+        "hooks": [
+          {
+            "type": "command",
+            "command": "\"${CLAUDE_PLUGIN_ROOT}/bin/bwm-python\" \"${CLAUDE_PLUGIN_ROOT}/skills/bwm/hook.py\" SubagentStop"
+          }
+        ]
+      }
+    ]
+  }
+}

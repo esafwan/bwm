@@ -1,0 +1,10 @@
+{
+  "name": "bwm",
+  "version": "0.1.0-alpha",
+  "description": "BuildWithMe (alpha): learn by watching Claude plan, decide and build live in your browser, with pause, step, speed and parallel-agent controls.",
+  "author": { "name": "Safwan Erooth", "url": "https://github.com/esafwan" },
+  "homepage": "https://github.com/esafwan/bwm",
+  "repository": "https://github.com/esafwan/bwm",
+  "license": "MIT",
+  "keywords": ["learning", "observability", "live-view", "agent-skills"]
+}

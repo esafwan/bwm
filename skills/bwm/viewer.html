@@ -12,7 +12,7 @@
 .card h4{margin:0;font-size:13px;display:flex;gap:6px;align-items:center}.card .t{color:var(--mut);font-weight:400;margin-left:auto;font-size:11px}
 .k-plan{border-left-color:var(--acc)}.k-mermaid{border-left-color:#8b5cf6}.k-decision{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card))}
 .k-step{border-left-color:var(--ok)}.k-done{border-left-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
-.k-tool{border-left-color:var(--mut)}.k-gate_deny{border-left-color:var(--bad)}.k-prompt{border-left-color:#06b6d4}.k-stop{border-left-color:var(--mut)}.k-scaffold{border-left-color:#14b8a6}
+.k-tool{border-left-color:var(--mut)}.k-gate_deny{border-left-color:var(--bad)}.k-prompt{border-left-color:#06b6d4}.k-stop,.k-subagent_start{border-left-color:var(--mut)}.k-scaffold{border-left-color:#14b8a6}
 pre,code{background:var(--code);border-radius:4px;font:12px ui-monospace,monospace}pre{padding:6px 8px;overflow:auto;margin:4px 0;max-height:300px;white-space:pre-wrap;word-break:break-word}code{padding:1px 4px}pre code{padding:0}
 .md h1,.md h2,.md h3{margin:6px 0 2px;font-size:14px}.md ul{margin:2px 0;padding-left:20px}.md p{margin:3px 0}
 .sub{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace;word-break:break-all}
@@ -41,7 +41,7 @@ button{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-
 <script>
 const $=id=>document.getElementById(id);
 const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const ICON={plan:'📋',mermaid:'🗺️',decision:'⚖️',step:'▶️',scaffold:'🏗️',note:'📝',done:'✅',tool:'🔧',prompt:'💬',stop:'⏹️',gate_deny:'⛔'};
+const ICON={plan:'📋',mermaid:'🗺️',decision:'⚖️',step:'▶️',scaffold:'🏗️',note:'📝',done:'✅',tool:'🔧',prompt:'💬',stop:'⏹️',gate_deny:'⛔',subagent_start:'🤖'};
 const NARR=new Set(['plan','mermaid','decision','step','scaffold','note','done']);
 let ctl={mode:'full'},evs=[],files=new Map(),counts={},gateWait=null,mmN=0;
 try{mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme:dark)').matches?'dark':'default'})}catch(e){}
@@ -68,6 +68,7 @@ function render(e){const d=document.createElement('div');d.className='card k-'+e
   else if(e.tool_name==='Edit'||e.tool_name==='MultiEdit'){const ed=i.edits||[i];body='<details open><summary>diff</summary><pre>'+ed.map(x=>'<span class="del">'+esc(trunc((x.old_string||'').split('\n').map(l=>'- '+l).join('\n'),1500))+'</span>\n<span class="add">'+esc(trunc((x.new_string||'').split('\n').map(l=>'+ '+l).join('\n'),1500))+'</span>').join('\n')+'</pre></details>'}
   else if(e.tool_name==='Bash'){const o=respText(e.tool_response);if(o)body='<pre>'+esc(trunc(o,1200))+'</pre>'}}
  else if(e.kind==='prompt'){h+='<b>User prompt</b>';body='<div class="md">'+md(e.prompt)+'</div>'}
+ else if(e.kind==='subagent_start'){h+='<b>Subagent started</b>'}
  else if(e.kind==='stop'){h+='<b>'+esc(e.hook_event||'stop')+'</b>'}
  else if(e.kind==='gate_deny'){h+='<b>Denied '+esc(e.tool_name)+'</b>';body='<div class="sub">'+esc(e.reason)+'</div>'}
  else{h+='<b>'+esc(e.kind)+(e.title?': '+esc(e.title):'')+'</b>';
@@ -93,7 +94,7 @@ function onEv(e){
  evs.push(e);counts[e.kind==='tool'?'tools':e.kind]=(counts[e.kind==='tool'?'tools':e.kind]||0)+1;
  if(e.kind==='tool'&&['Write','Edit','MultiEdit','NotebookEdit'].includes(e.tool_name)){const p=(e.tool_input||{}).file_path;if(p){files.set(p,1);tree()}}
  cnt();if(visible(e)){$('tl').appendChild(render(e));scroll()}}
-let es;function connect(){es=new EventSource('/stream');es.onopen=()=>{evs=[];files=new Map();counts={};gateWait=null;$('tl').innerHTML='';fetch('/control').then(r=>r.json()).then(c=>{ctl=c;ctrlUI()});pill()};
+let es;function connect(){es=new EventSource('/stream');es.onopen=()=>{evs=[];files=new Map();counts={};gateWait=null;$('tl').innerHTML='';fetch('/control').then(r=>r.json()).then(c=>{ctl=c;ctrlUI();refilter()});pill()};
  es.onmessage=m=>{try{onEv(JSON.parse(m.data))}catch(x){}};es.onerror=()=>{pill();es.close();setTimeout(connect,1500)}}
 async function post(p){await fetch('/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)})}
 $('bPause').onclick=()=>post({paused:!ctl.paused});$('bStep').onclick=()=>post({paused:true,step_once:true});

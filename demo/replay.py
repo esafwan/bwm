@@ -3,7 +3,7 @@
 
 Usage: python3 demo/replay.py [--url http://127.0.0.1:8791] [--speed 1.0]
 
-Payloads match what skill/hook.py and skill/bwm-emit post: PreToolUse goes to
+Payloads match what skills/bwm/hook.py and skills/bwm/bwm-emit post: PreToolUse goes to
 /gate (blocks while paused), PostToolUse/UserPromptSubmit go to /event.
 """
 import argparse, json, os, time, urllib.request
