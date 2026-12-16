@@ -1,31 +1,54 @@
 #!/usr/bin/env python3
-"""bwm-emit <kind> <title> [--body-file F | --body TEXT] [--level main|detail]; bwm-emit --check-control"""
+"""BWM narration and gate CLI. Agent-neutral: any agent that can run a shell command can use it.
+
+  bwm-emit <kind> <title> [--body TEXT | --body-file F|-] [--level main|detail]
+  bwm-emit --check-control
+  bwm-emit --gate <Action> [summary words...]
+      Blocks while the human has paused BWM, honours step and delay, then exits 0.
+      Exits 3 (reason on stdout) when the human has denied the action, e.g. a
+      subagent spawn while parallel agents are off. Exits 0 if the server is down.
+"""
 import argparse, json, os, sys, urllib.request
 
 URL = os.environ.get("BWM_URL", "http://127.0.0.1:8765")
 KINDS = ["plan", "mermaid", "decision", "step", "scaffold", "note", "done"]
 
-ap = argparse.ArgumentParser()
-ap.add_argument("kind", nargs="?", choices=KINDS)
-ap.add_argument("title", nargs="?", default="")
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("kind", nargs="?")
+ap.add_argument("title", nargs="*")
 ap.add_argument("--body")
 ap.add_argument("--body-file")
 ap.add_argument("--level", default="main", choices=["main", "detail"])
 ap.add_argument("--check-control", action="store_true")
+ap.add_argument("--gate", metavar="ACTION")
 a = ap.parse_args()
+
+
+def post(path, payload, timeout):
+    req = urllib.request.Request(URL + path, json.dumps(payload).encode(),
+                                 {"Content-Type": "application/json"})
+    return json.loads(urllib.request.urlopen(req, timeout=timeout).read() or b"{}")
+
+
 try:
-    if a.check_control:
+    if a.gate:
+        summary = " ".join(([a.kind] if a.kind else []) + a.title)
+        r = post("/gate", {"hook_event": "PreToolUse", "tool_name": a.gate,
+                           "tool_input": {"summary": summary},
+                           "agent_id": os.environ.get("BWM_AGENT")}, 610)
+        if r.get("decision") == "deny":
+            print(r.get("reason", "denied by bwm"))
+            sys.exit(3)
+    elif a.check_control:
         print(urllib.request.urlopen(URL + "/control", timeout=2).read().decode())
     else:
-        if not a.kind:
-            ap.error("kind required")
+        if a.kind not in KINDS:
+            ap.error("kind must be one of: " + ", ".join(KINDS))
         body = a.body or ""
         if a.body_file:
-            body = open(a.body_file).read() if a.body_file != "-" else sys.stdin.read()
-        req = urllib.request.Request(URL + "/event", json.dumps(
-            {"kind": a.kind, "title": a.title, "body": body, "level": a.level}).encode(),
-            {"Content-Type": "application/json"})
-        urllib.request.urlopen(req, timeout=3).read()
+            body = sys.stdin.read() if a.body_file == "-" else open(a.body_file).read()
+        post("/event", {"kind": a.kind, "title": " ".join(a.title), "body": body,
+                        "level": a.level, "agent_id": os.environ.get("BWM_AGENT")}, 3)
 except SystemExit:
     raise
 except Exception:

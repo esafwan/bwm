@@ -37,6 +37,17 @@ And you set the pace of the lesson:
 
 Try it: ask for something small in a stack you want to learn ("bwm: build a Vite + React task board"), set the delay to a few seconds, and read along.
 
+## Works with any agent
+
+BWM is a standard Agent Skill (a `SKILL.md` folder) plus a small CLI, so it works with any coding agent that loads skills or can run shell commands: Claude Code, Codex CLI, Cursor, Gemini CLI, OpenCode and others.
+
+| | Narration (plan, diagrams, decisions) | Pause / step / speed / parallel switch | Automatic capture of every tool call |
+| --- | --- | --- | --- |
+| Any agent | `bwm-emit` | `bwm-emit --gate` before each action | via an agent adapter |
+| Claude Code | `bwm-emit` | hooks (automatic) | hooks (`install_hooks.py`) |
+
+Claude Code is the first agent with a hooks adapter; adapters for other agents' hook systems are on the roadmap. Without an adapter the agent gates itself with `bwm-emit --gate`, which blocks while you are paused exactly like the hooks do.
+
 ## Why BWM
 
 Existing hook dashboards show raw tool calls: `Bash`, `Edit`, `Read`, over and over. You see *what* ran, not *why*.
@@ -47,7 +58,8 @@ BWM adds a narration layer. The agent publishes its **plan**, a **mermaid diagra
 
 ```mermaid
 flowchart LR
-  CC[Claude Code] -- hooks --> H[hook.py]
+  CC[Any coding agent] -- "bwm-emit --gate (any agent)" --> S
+  CC -- "hooks adapter (Claude Code)" --> H[hook.py]
   H -- "POST /event (PostToolUse, prompts, stops)" --> S[(server.py<br/>event log + SSE)]
   H -- "POST /gate (PreToolUse, long-poll)" --> S
   S -- "allow / deny" --> H
@@ -66,10 +78,11 @@ flowchart LR
 ```bash
 git clone https://github.com/esafwan/bwm.git
 cd bwm
-./install.sh        # symlinks ./skill to ~/.claude/skills/bwm
+./install.sh        # links ./skill into ~/.agents/skills/bwm and any of ~/.claude, ~/.codex, ~/.cursor, ~/.gemini skills dirs
+./install.sh ~/my-agent/skills   # or name the skills directories yourself
 ```
 
-**Requirements:** Python 3.9+ (standard library only), Claude Code, a modern browser. The viewer loads mermaid from a CDN, so diagrams need internet access in the browser (otherwise they fall back to raw source).
+**Requirements:** Python 3.9+ (standard library only), a coding agent that can run shell commands, a modern browser. The viewer loads mermaid from a CDN, so diagrams need internet access in the browser (otherwise they fall back to raw source).
 
 ## Usage
 
@@ -77,7 +90,7 @@ cd bwm
 
 ```bash
 cd my-react-app
-claude
+claude     # or codex, gemini, cursor-agent, ...
 ```
 
 Then prompt:
@@ -88,8 +101,8 @@ bwm: build a Vite + React task board with drag and drop
 
 What happens:
 
-1. The skill triggers on "bwm" / "buildwithme" / "build with me". The agent starts the server (`python3 ~/.claude/skills/bwm/server.py --port 8765 &`) and installs hooks into this project.
-2. Open **http://127.0.0.1:8765/**. Hooks load at session start, so if tool events do not appear, restart the Claude Code session in that project.
+1. The skill triggers on "bwm" / "buildwithme" / "build with me". The agent starts the server (`python3 <skills-dir>/bwm/server.py --port 8765 &`). On Claude Code it also installs hooks into this project; other agents gate themselves with `bwm-emit --gate`.
+2. Open **http://127.0.0.1:8765/**. Hooks load at session start, so if tool events do not appear, restart the Claude Code session in that project (other agents need no restart).
 3. The agent emits a plan and a mermaid component diagram, then scaffolds the app. Each choice (for example drag-and-drop library, state management) shows up as a decision card with alternatives and rationale.
 4. Every tool call streams in live. Use the sidebar to pause before the next edit, step through, add a per-tool delay, or switch to summary.
 5. At the end the agent emits a `done` summary and offers to uninstall the hooks and stop the server.
@@ -142,7 +155,7 @@ The sidebar also shows counters and the files touched.
 
 ## Safety
 
-- **Hooks never break Claude.** If the server is down, `hook.py` fails fast (0.5 s connect) and does nothing.
+- **Never breaks your agent.** If the server is down, `hook.py` and `bwm-emit` fail fast (0.5 s connect) and do nothing.
 - **The gate times out.** A pause is held at most 10 minutes, then the tool call is allowed.
 - Hooks are written only to the project's `.claude/settings.local.json`, and only entries pointing at BWM are touched.
 - **No auth, localhost only.** The server binds `127.0.0.1` by default and sends permissive CORS headers. Anyone who can reach the port can read events (which include tool inputs and outputs) and control the agent. Do not expose it.
@@ -159,6 +172,7 @@ Stop the server with Ctrl-C or by killing the process.
 
 ## Limitations and roadmap
 
+- Hooks adapters for Codex CLI, Gemini CLI, Cursor and others (today they use `bwm-emit --gate`).
 - Parallel agents are only blocked or allowed, there is no concurrency cap yet.
 - No two-way Q&A: you can steer pace, not send messages to the agent from the viewer.
 - No authentication or TLS.
