@@ -1,0 +1,10 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+*.egg-info/
+node_modules/
+demo/app/node_modules/
+*.log
+logs/
+*.jsonl

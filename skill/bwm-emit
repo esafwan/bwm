@@ -1,0 +1,34 @@
+#!/usr/bin/env python3
+"""bwm-emit <kind> <title> [--body-file F | --body TEXT] [--level main|detail]; bwm-emit --check-control"""
+import argparse, json, os, sys, urllib.request
+
+URL = os.environ.get("BWM_URL", "http://127.0.0.1:8765")
+KINDS = ["plan", "mermaid", "decision", "step", "scaffold", "note", "done"]
+
+ap = argparse.ArgumentParser()
+ap.add_argument("kind", nargs="?", choices=KINDS)
+ap.add_argument("title", nargs="?", default="")
+ap.add_argument("--body")
+ap.add_argument("--body-file")
+ap.add_argument("--level", default="main", choices=["main", "detail"])
+ap.add_argument("--check-control", action="store_true")
+a = ap.parse_args()
+try:
+    if a.check_control:
+        print(urllib.request.urlopen(URL + "/control", timeout=2).read().decode())
+    else:
+        if not a.kind:
+            ap.error("kind required")
+        body = a.body or ""
+        if a.body_file:
+            body = open(a.body_file).read() if a.body_file != "-" else sys.stdin.read()
+        req = urllib.request.Request(URL + "/event", json.dumps(
+            {"kind": a.kind, "title": a.title, "body": body, "level": a.level}).encode(),
+            {"Content-Type": "application/json"})
+        urllib.request.urlopen(req, timeout=3).read()
+except SystemExit:
+    raise
+except Exception:
+    if a.check_control:
+        print('{"paused": false, "parallel_allowed": true, "delay_ms": 0, "mode": "full", "server": "down"}')
+sys.exit(0)

@@ -1,0 +1,150 @@
+# BWM — BuildWithMe
+
+Watch a Claude Code agent plan, scaffold, decide and code in a live browser view, and control its pace.
+
+![status: experimental](https://img.shields.io/badge/status-experimental%20%2F%20alpha-orange)
+![python](https://img.shields.io/badge/python-3.9%2B%20stdlib-blue)
+![license](https://img.shields.io/badge/license-MIT-green)
+
+> **Experimental / alpha.** APIs and the event format may change without notice. The server is meant for **localhost only** and has **no authentication**: do not expose the port to a network.
+
+![BWM viewing an agent build a React task board](docs/screenshots/full.png)
+
+*An agent building a React (Vite) task board app, shown in full mode: plan, architecture diagram, decisions and every tool call on one timeline.*
+
+| Summary mode | Paused |
+| --- | --- |
+| ![Summary mode](docs/screenshots/summary.png) | ![Paused at the gate](docs/screenshots/paused.png) |
+| Only narration: plan, decisions, steps. | The next tool call is held until you resume or step. |
+
+## Why BWM
+
+Existing hook dashboards show raw tool calls: `Bash`, `Edit`, `Read`, over and over. You see *what* ran, not *why*.
+
+BWM adds a narration layer. The agent publishes its **plan**, a **mermaid diagram** of the architecture, each **decision** with the alternatives it weighed, and phase **steps**, next to the live tool-call feed. And it is two-way: you can **pause**, **step** one tool call at a time, **slow it down**, or **block parallel subagents** while you follow along.
+
+## How it works
+
+```mermaid
+flowchart LR
+  CC[Claude Code] -- hooks --> H[hook.py]
+  H -- "POST /event (PostToolUse, prompts, stops)" --> S[(server.py<br/>event log + SSE)]
+  H -- "POST /gate (PreToolUse, long-poll)" --> S
+  S -- "allow / deny" --> H
+  CC -- "bwm-emit plan / mermaid / decision ..." --> S
+  S -- "GET /stream (SSE)" --> V[Browser viewer]
+  V -- "POST /control" --> S
+```
+
+- `hook.py` is registered for PreToolUse, PostToolUse, UserPromptSubmit, Stop, SubagentStart and SubagentStop. Post-hooks forward events to the server.
+- **PreToolUse is a gate.** The hook long-polls `POST /gate`; the server holds the response while you are paused, applies the per-tool delay, and denies `Agent`/`Task` when parallel agents are off.
+- `bwm-emit` is how the agent narrates. The skill instructs it to emit a plan, diagram, decisions, steps and a final summary.
+- The server fans events out to the browser over Server-Sent Events and appends them to `~/.claude/bwm-logs/YYYY-MM-DD.jsonl`.
+
+## Install
+
+```bash
+git clone https://github.com/esafwan/bwm.git
+cd bwm
+./install.sh        # symlinks ./skill to ~/.claude/skills/bwm
+```
+
+**Requirements:** Python 3.9+ (standard library only), Claude Code, a modern browser. The viewer loads mermaid from a CDN, so diagrams need internet access in the browser (otherwise they fall back to raw source).
+
+## Usage
+
+### Walkthrough: a React frontend
+
+```bash
+cd my-react-app
+claude
+```
+
+Then prompt:
+
+```
+bwm: build a Vite + React task board with drag and drop
+```
+
+What happens:
+
+1. The skill triggers on "bwm" / "buildwithme" / "build with me". The agent starts the server (`python3 ~/.claude/skills/bwm/server.py --port 8765 &`) and installs hooks into this project.
+2. Open **http://127.0.0.1:8765/**. Hooks load at session start, so if tool events do not appear, restart the Claude Code session in that project.
+3. The agent emits a plan and a mermaid component diagram, then scaffolds the app. Each choice (for example drag-and-drop library, state management) shows up as a decision card with alternatives and rationale.
+4. Every tool call streams in live. Use the sidebar to pause before the next edit, step through, add a per-tool delay, or switch to summary.
+5. At the end the agent emits a `done` summary and offers to uninstall the hooks and stop the server.
+
+### Manual commands
+
+```bash
+# Server (default 127.0.0.1:8765; log dir ~/.claude/bwm-logs)
+python3 ~/.claude/skills/bwm/server.py --port 8765 [--host 127.0.0.1] [--log-dir DIR]
+
+# Hooks, per project (writes ./.claude/settings.local.json)
+python3 ~/.claude/skills/bwm/install_hooks.py install
+python3 ~/.claude/skills/bwm/install_hooks.py status
+python3 ~/.claude/skills/bwm/install_hooks.py uninstall
+
+# Narration: bwm-emit <kind> <title> [--body TEXT | --body-file F|-] [--level main|detail]
+E=~/.claude/skills/bwm/bwm-emit
+$E plan "Task board" --body $'- Vite + React\n- Columns: todo/doing/done\n- Drag and drop'
+$E mermaid "Components" --body 'graph TD; App-->Board; Board-->Column; Column-->Card'
+$E decision "Drag and drop lib" --body 'Chose dnd-kit over react-beautiful-dnd (unmaintained).'
+$E step "Scaffold" --level detail
+$E scaffold "npm create vite" --body 'react-ts template'
+$E note "Heads up" --body 'Tests are skipped for now.'
+$E done "Task board built" --body-file summary.md
+
+# Read current human controls (the agent runs this before narrating)
+$E --check-control
+```
+
+Kinds: `plan`, `mermaid` (raw source, no fences), `decision`, `step`, `scaffold`, `note`, `done`. `bwm-emit` is a silent no-op when the server is down; `--check-control` then prints defaults with `"server": "down"`.
+
+Set `BWM_URL` (default `http://127.0.0.1:8765`) if you run the server on another port.
+
+## Controls
+
+| Control | Effect |
+| --- | --- |
+| Pause | Holds the next tool call at the PreToolUse gate until you resume. |
+| Step | While paused, releases exactly one tool call, then pauses again. |
+| Delay per tool | 0 to 10000 ms wait before each tool call runs. |
+| Allow parallel agents | When off, `Agent`/`Task` calls are denied and the agent works inline. |
+| Full / Summary | Summary tells the agent to keep narration terse. |
+| Auto-scroll | Follow the newest event. |
+
+The sidebar also shows counters and the files touched.
+
+## API
+
+`/event`, `/stream`, `/control` and `/gate` are documented in [docs/API.md](docs/API.md).
+
+## Safety
+
+- **Hooks never break Claude.** If the server is down, `hook.py` fails fast (0.5 s connect) and does nothing.
+- **The gate times out.** A pause is held at most 10 minutes, then the tool call is allowed.
+- Hooks are written only to the project's `.claude/settings.local.json`, and only entries pointing at BWM are touched.
+- **No auth, localhost only.** The server binds `127.0.0.1` by default and sends permissive CORS headers. Anyone who can reach the port can read events (which include tool inputs and outputs) and control the agent. Do not expose it.
+- Tool inputs and outputs are truncated to about 4 KB per field but may still contain secrets from your files; events are stored in `~/.claude/bwm-logs/`.
+
+**Uninstall:**
+
+```bash
+cd my-react-app && python3 ~/.claude/skills/bwm/install_hooks.py uninstall   # per project
+rm ~/.claude/skills/bwm                                                      # remove the skill link
+```
+
+Stop the server with Ctrl-C or by killing the process.
+
+## Limitations and roadmap
+
+- Parallel agents are only blocked or allowed, there is no concurrency cap yet.
+- No two-way Q&A: you can steer pace, not send messages to the agent from the viewer.
+- No authentication or TLS.
+- Single session: events from several sessions share one timeline; no multi-session view.
+- The event log is held in memory while the server runs.
+
+## License
+
+MIT, see [LICENSE](LICENSE).

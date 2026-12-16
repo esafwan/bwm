@@ -1,0 +1,5 @@
+.board { display: grid; grid-template-columns: repeat(3, 1fr); gap: 16px; padding: 16px; }
+.column { background: #e6e8ec; border-radius: 8px; padding: 12px; min-height: 200px; }
+.column h2 { margin: 0 0 8px; font-size: 14px; text-transform: capitalize; }
+.card { display: flex; gap: 8px; align-items: center; background: #fff; border-radius: 6px; padding: 8px; margin-bottom: 8px; }
+.card span { flex: 1; }

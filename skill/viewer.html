@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>BuildWithMe</title>
+<style>
+:root{--bg:#f6f7f9;--fg:#1c2128;--card:#fff;--bd:#d8dce2;--mut:#69727d;--acc:#2563eb;--warn:#d97706;--ok:#16a34a;--bad:#dc2626;--code:#eef0f3}
+@media(prefers-color-scheme:dark){:root{--bg:#0f1318;--fg:#d9dee5;--card:#171c23;--bd:#2a313b;--mut:#8a94a1;--acc:#5b9bff;--warn:#f0a63a;--ok:#4cc26b;--bad:#f06a6a;--code:#0c1015}}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--fg);font:14px/1.45 system-ui,sans-serif}
+#app{display:grid;grid-template-columns:1fr 300px;height:100vh}
+@media(max-width:800px){#app{grid-template-columns:1fr;height:auto}#side{border-left:0;border-top:1px solid var(--bd)}}
+#main{overflow:auto;padding:12px 16px}#side{border-left:1px solid var(--bd);padding:12px;overflow:auto;background:var(--card)}
+.card{background:var(--card);border:1px solid var(--bd);border-left:4px solid var(--mut);border-radius:6px;padding:8px 10px;margin:0 0 8px}
+.card h4{margin:0;font-size:13px;display:flex;gap:6px;align-items:center}.card .t{color:var(--mut);font-weight:400;margin-left:auto;font-size:11px}
+.k-plan{border-left-color:var(--acc)}.k-mermaid{border-left-color:#8b5cf6}.k-decision{border-left-color:var(--warn);background:color-mix(in srgb,var(--warn) 10%,var(--card))}
+.k-step{border-left-color:var(--ok)}.k-done{border-left-color:var(--ok);background:color-mix(in srgb,var(--ok) 12%,var(--card))}
+.k-tool{border-left-color:var(--mut)}.k-gate_deny{border-left-color:var(--bad)}.k-prompt{border-left-color:#06b6d4}.k-stop{border-left-color:var(--mut)}.k-scaffold{border-left-color:#14b8a6}
+pre,code{background:var(--code);border-radius:4px;font:12px ui-monospace,monospace}pre{padding:6px 8px;overflow:auto;margin:4px 0;max-height:300px;white-space:pre-wrap;word-break:break-word}code{padding:1px 4px}pre code{padding:0}
+.md h1,.md h2,.md h3{margin:6px 0 2px;font-size:14px}.md ul{margin:2px 0;padding-left:20px}.md p{margin:3px 0}
+.sub{color:var(--mut);font-size:12px;font-family:ui-monospace,monospace;word-break:break-all}
+details summary{cursor:pointer;color:var(--mut);font-size:12px}
+.mm svg{max-width:100%;height:auto;max-height:340px;display:block;margin:0 auto}.add{color:var(--ok)}.del{color:var(--bad)}
+#pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;background:var(--code);border:1px solid var(--bd)}
+#pill.wait{background:var(--warn);color:#000;border-color:var(--warn)}#pill.off{background:var(--bad);color:#fff}
+button{background:var(--card);color:var(--fg);border:1px solid var(--bd);border-radius:5px;padding:5px 10px;cursor:pointer;font:inherit}button:hover{border-color:var(--acc)}button.on{background:var(--acc);color:#fff;border-color:var(--acc)}
+.row{margin:10px 0;display:flex;gap:6px;align-items:center;flex-wrap:wrap}h3.s{margin:14px 0 4px;font-size:12px;text-transform:uppercase;color:var(--mut)}
+#tree{font:12px ui-monospace,monospace}#tree div{white-space:nowrap}#tree .d{color:var(--mut)}
+.cnt span{display:inline-block;margin-right:10px}
+</style></head><body><div id="app">
+<div id="main"><div id="tl"></div></div>
+<div id="side">
+<div style="display:flex;align-items:center;gap:6px;margin-bottom:8px"><b style="font-size:16px">BuildWithMe</b><span style="font-size:10px;text-transform:uppercase;letter-spacing:.05em;border:1px solid var(--warn);color:var(--warn);border-radius:8px;padding:0 6px">alpha</span></div>
+<div><span id="pill" class="off">connecting…</span></div>
+<div class="row"><button id="bPause">Pause</button><button id="bStep">Step</button></div>
+<div class="row"><label>Delay per tool: <b id="dv">0</b> ms</label><input id="delay" type="range" min="0" max="10000" step="100" value="0" style="width:100%"></div>
+<div class="row"><label><input type="checkbox" id="par" checked> Allow parallel agents</label></div>
+<div class="row">Mode: <button id="mFull" class="on">Full</button><button id="mSum">Summary</button></div>
+<div class="row"><label><input type="checkbox" id="auto" checked> Auto-scroll</label></div>
+<h3 class="s">Counters</h3><div class="cnt" id="cnt"></div>
+<h3 class="s">Files touched</h3><div id="tree"></div>
+</div></div>
+<script src="https://cdn.jsdelivr.net/npm/mermaid@11.4.1/dist/mermaid.min.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const ICON={plan:'📋',mermaid:'🗺️',decision:'⚖️',step:'▶️',scaffold:'🏗️',note:'📝',done:'✅',tool:'🔧',prompt:'💬',stop:'⏹️',gate_deny:'⛔'};
+const NARR=new Set(['plan','mermaid','decision','step','scaffold','note','done']);
+let ctl={mode:'full'},evs=[],files=new Map(),counts={},gateWait=null,mmN=0;
+try{mermaid.initialize({startOnLoad:false,theme:matchMedia('(prefers-color-scheme:dark)').matches?'dark':'default'})}catch(e){}
+function inl(s){return esc(s).replace(/`([^`]+)`/g,'<code>$1</code>').replace(/\*\*([^*]+)\*\*/g,'<b>$1</b>')}
+function md(t){let o='',inUl=false,inC=false;for(const l of String(t||'').split('\n')){
+ if(l.startsWith('```')){o+=inC?'</pre>':'<pre>';inC=!inC;continue}
+ if(inC){o+=esc(l)+'\n';continue}
+ const b=l.match(/^\s*[-*]\s+(.*)/),h=l.match(/^(#{1,3})\s+(.*)/);
+ if(b){if(!inUl){o+='<ul>';inUl=true}o+='<li>'+inl(b[1])+'</li>';continue}
+ if(inUl){o+='</ul>';inUl=false}
+ if(h)o+='<h'+h[1].length+'>'+inl(h[2])+'</h'+h[1].length+'>';else if(l.trim())o+='<p>'+inl(l)+'</p>'}
+ return o+(inUl?'</ul>':'')+(inC?'</pre>':'')}
+function brief(i){i=i||{};return i.file_path||i.path||i.command||i.pattern||i.description||i.url||(typeof i==='string'?i:JSON.stringify(i).slice(0,120))}
+function trunc(s,n){s=typeof s==='string'?s:JSON.stringify(s,null,1);return s&&s.length>n?s.slice(0,n)+'\n…':s||''}
+function respText(r){if(r==null)return'';if(typeof r==='string')return r;return r.stdout!=null?(r.stdout+(r.stderr?'\n'+r.stderr:'')):(r.content&&typeof r.content==='string'?r.content:JSON.stringify(r))}
+function visible(e){if(e.kind==='control'||e.kind==='gate_wait'||e.kind==='gate_release')return false;
+ if(ctl.mode==='summary'){if(NARR.has(e.kind))return e.level!=='detail'||e.kind==='done';
+  if(e.kind==='tool')return['Write','Edit','MultiEdit','Agent','Task'].includes(e.tool_name);return e.kind==='gate_deny'}
+ return true}
+function render(e){const d=document.createElement('div');d.className='card k-'+e.kind;d.dataset.id=e.id;
+ const t=new Date(e.ts*1000).toLocaleTimeString();let h='<h4>'+(ICON[e.kind]||'•')+' ';let body='';
+ if(e.kind==='tool'){const i=e.tool_input||{};h+='<b>'+esc(e.tool_name)+'</b> <span class="sub">'+esc(brief(i))+'</span>';
+  if(e.tool_name==='Write')body='<details><summary>content</summary><pre>'+esc(trunc(i.content,3000))+'</pre></details>';
+  else if(e.tool_name==='Edit'||e.tool_name==='MultiEdit'){const ed=i.edits||[i];body='<details open><summary>diff</summary><pre>'+ed.map(x=>'<span class="del">'+esc(trunc((x.old_string||'').split('\n').map(l=>'- '+l).join('\n'),1500))+'</span>\n<span class="add">'+esc(trunc((x.new_string||'').split('\n').map(l=>'+ '+l).join('\n'),1500))+'</span>').join('\n')+'</pre></details>'}
+  else if(e.tool_name==='Bash'){const o=respText(e.tool_response);if(o)body='<pre>'+esc(trunc(o,1200))+'</pre>'}}
+ else if(e.kind==='prompt'){h+='<b>User prompt</b>';body='<div class="md">'+md(e.prompt)+'</div>'}
+ else if(e.kind==='stop'){h+='<b>'+esc(e.hook_event||'stop')+'</b>'}
+ else if(e.kind==='gate_deny'){h+='<b>Denied '+esc(e.tool_name)+'</b>';body='<div class="sub">'+esc(e.reason)+'</div>'}
+ else{h+='<b>'+esc(e.kind)+(e.title?': '+esc(e.title):'')+'</b>';
+  if(e.kind==='mermaid'){const id='mm'+(++mmN);body='<div class="mm" id="'+id+'"></div>';setTimeout(async()=>{try{const r=await mermaid.render(id+'s',e.body);$(id).innerHTML=r.svg}catch(x){$(id).innerHTML='<pre>'+esc(e.body)+'</pre>'}},0)}
+  else body='<div class="md">'+md(e.body)+'</div>'}
+ d.innerHTML=h+'<span class="t">'+t+'</span></h4>'+body;return d}
+function pill(){const p=$('pill');if(!es||es.readyState!==1){p.className='off';p.textContent='disconnected';return}
+ if(gateWait){p.className='wait';p.textContent='waiting at gate: '+gateWait}else if(ctl.paused){p.className='wait';p.textContent='paused'}else{p.className='';p.textContent=ctl.delay_ms?'running (slowed)':'running'}}
+function ctrlUI(){$('bPause').textContent=ctl.paused?'Resume':'Pause';$('bPause').classList.toggle('on',!!ctl.paused);
+ $('delay').value=ctl.delay_ms||0;$('dv').textContent=ctl.delay_ms||0;$('par').checked=ctl.parallel_allowed!==false;
+ $('mFull').classList.toggle('on',ctl.mode!=='summary');$('mSum').classList.toggle('on',ctl.mode==='summary');pill()}
+function tree(){const root={};const ps=[...files.keys()].map(p=>p.split('/').filter(Boolean));
+ let k=0;if(ps.length)while(ps.every(a=>a.length>k+1&&a[k]===ps[0][k]))k++;
+ for(const a of ps){let n=root;for(const s of a.slice(Math.max(0,k-1))){n=n[s]=n[s]||{}}}
+ let o='';(function w(n,d){for(const k of Object.keys(n).sort()){const leaf=!Object.keys(n[k]).length;o+='<div style="padding-left:'+d*10+'px" class="'+(leaf?'':'d')+'">'+(leaf?'📄 ':'📁 ')+esc(k)+'</div>';w(n[k],d+1)}})(root,0);$('tree').innerHTML=o||'<span class="sub">none yet</span>'}
+function cnt(){$('cnt').innerHTML=Object.entries(counts).map(([k,v])=>'<span>'+esc(k)+': <b>'+v+'</b></span>').join('')}
+function refilter(){$('tl').innerHTML='';evs.filter(visible).forEach(e=>$('tl').appendChild(render(e)));scroll()}
+function scroll(){if($('auto').checked)$('main').scrollTop=$('main').scrollHeight}
+function onEv(e){
+ if(e.kind==='control'){ctl=e.control;ctrlUI();return}
+ if(e.kind==='gate_wait'){gateWait=e.tool_name;pill();return}
+ if(e.kind==='gate_release'){gateWait=null;pill();return}
+ evs.push(e);counts[e.kind==='tool'?'tools':e.kind]=(counts[e.kind==='tool'?'tools':e.kind]||0)+1;
+ if(e.kind==='tool'&&['Write','Edit','MultiEdit','NotebookEdit'].includes(e.tool_name)){const p=(e.tool_input||{}).file_path;if(p){files.set(p,1);tree()}}
+ cnt();if(visible(e)){$('tl').appendChild(render(e));scroll()}}
+let es;function connect(){es=new EventSource('/stream');es.onopen=()=>{evs=[];files=new Map();counts={};gateWait=null;$('tl').innerHTML='';fetch('/control').then(r=>r.json()).then(c=>{ctl=c;ctrlUI()});pill()};
+ es.onmessage=m=>{try{onEv(JSON.parse(m.data))}catch(x){}};es.onerror=()=>{pill();es.close();setTimeout(connect,1500)}}
+async function post(p){await fetch('/control',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(p)})}
+$('bPause').onclick=()=>post({paused:!ctl.paused});$('bStep').onclick=()=>post({paused:true,step_once:true});
+$('delay').oninput=e=>{$('dv').textContent=e.target.value};$('delay').onchange=e=>post({delay_ms:+e.target.value});
+$('par').onchange=e=>post({parallel_allowed:e.target.checked});
+$('mFull').onclick=()=>{post({mode:'full'});ctl.mode='full';ctrlUI();refilter()};$('mSum').onclick=()=>{post({mode:'summary'});ctl.mode='summary';ctrlUI();refilter()};
+tree();connect();
+</script></body></html>
