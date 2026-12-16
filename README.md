@@ -1,6 +1,6 @@
 # BWM — BuildWithMe
 
-Watch a Claude Code agent plan, scaffold, decide and code in a live browser view, and control its pace.
+**Learn by watching.** Sit beside a coding agent the way you would beside a senior engineer: see how it plans, sketches the architecture, weighs alternatives, scaffolds and writes code, live in your browser, at a pace you can follow.
 
 ![status: experimental](https://img.shields.io/badge/status-experimental%20%2F%20alpha-orange)
 ![python](https://img.shields.io/badge/python-3.9%2B%20stdlib-blue)
@@ -10,12 +10,32 @@ Watch a Claude Code agent plan, scaffold, decide and code in a live browser view
 
 ![BWM viewing an agent build a React task board](docs/screenshots/full.png)
 
-*An agent building a React (Vite) task board app, shown in full mode: plan, architecture diagram, decisions and every tool call on one timeline.*
+*Learning how a React (Vite) task board gets built: the plan, the component diagram, the decisions and their reasons, then every command and file, on one timeline.*
 
 | Summary mode | Paused |
 | --- | --- |
 | ![Summary mode](docs/screenshots/summary.png) | ![Paused at the gate](docs/screenshots/paused.png) |
 | Only narration: plan, decisions, steps. | The next tool call is held until you resume or step. |
+
+## Learn by watching
+
+BWM is built for people who want to *understand* how software gets built, not just receive the result. Beginners learning a stack, developers picking up a new framework, or anyone curious how an agent reasons about a task.
+
+What you learn from a session:
+
+- **How to break a problem down**: the plan comes first, as bullets and a diagram, before a single file is written.
+- **Why, not just what**: every real choice (state library, styling, folder layout) appears as a decision card with the alternatives and the rationale.
+- **How a project is scaffolded**: which commands run, which directories and files appear, in what order.
+- **What the code looks like as it is written**: each file and edit is shown as it lands.
+
+And you set the pace of the lesson:
+
+- **Slow it down** with the delay slider, or **pause** to read and think.
+- **Step** through one action at a time, like stepping through a debugger.
+- **Turn off parallel agents** so the work happens in one readable, linear thread.
+- Switch to **Summary** for the big picture, or **Full** for every command and read.
+
+Try it: ask for something small in a stack you want to learn ("bwm: build a Vite + React task board"), set the delay to a few seconds, and read along.
 
 ## Why BWM
 
